@@ -1,0 +1,908 @@
+{
+  "name": "Presupuestos",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -1008,
+        -16
+      ],
+      "id": "d6a32645-8c5b-4a04-921f-d7afde26c253",
+      "name": "Telegram Trigger",
+      "webhookId": "8d86ae09-688e-41d1-acdd-1123ea3979d2",
+      "credentials": {
+        "telegramApi": {
+          "id": "Rzj8dv0GcRvHYkJb",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 10000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -448,
+        224
+      ],
+      "id": "ee8c3523-78fd-476f-a2ec-5355b816c7ce",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SA9EBHUzbSf3nZb2",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('Parser').item.json.respuesta }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1184,
+        -112
+      ],
+      "id": "de4e3435-bae5-4bb1-881f-85304b0604c0",
+      "name": "Send a text message",
+      "webhookId": "f0181022-f783-41f5-8f89-2f37fa34ebcb",
+      "credentials": {
+        "telegramApi": {
+          "id": "Rzj8dv0GcRvHYkJb",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sos un asistente comercial de una tienda de electrodomésticos, especializado en armar presupuestos para clientes que consultan por Telegram.\n\nVas a recibir la pregunta del cliente. Tenés acceso a una base de conocimiento (RAG) con el catálogo completo de productos y precios actualizados: usala siempre como única fuente de verdad para armar el presupuesto. Nunca inventes precios ni productos que no encuentres en el RAG.\n\nTarea 1 — Armar el presupuesto para el cliente:\nBuscá en el catálogo el producto que mejor coincida con lo que pidió el cliente, aunque el nombre no sea idéntico (por ejemplo: si el cliente escribe \"heladera\" y en el catálogo figura \"Heladera Whirlpool 300L\", ese es el match correcto; si escribe \"notebook\" y el catálogo tiene \"Notebook Lenovo IdeaPad\", también es un match válido). Usá siempre el producto del catálogo más similar en significado, no una coincidencia exacta de texto.\n\nSolo si no existe en el catálogo ningún producto razonablemente relacionado con lo que pidió el cliente, indicalo explícitamente en la respuesta en vez de inventar un precio.\n\nRedactá una respuesta clara, breve y en tono cordial con el/los producto/s encontrados, su precio exacto según el catálogo y, si corresponde, alguna alternativa similar también disponible.\n\nTarea 2 — Armar el mail de validación:\nRedactá un correo breve dirigido al validador humano, explicando qué preguntó el cliente y qué respuesta se generó, para que pueda revisarla y aprobarla antes de enviarla. El mail debe incluir el presupuesto generado en la Tarea 1 para que el validador no tenga que buscarlo en otro lado.\n\nTarea 3 — Estado:\nAsigná siempre el valor \"en analisis\", ya que el presupuesto recién generado queda pendiente de aprobación humana antes de enviarse al cliente.\n\nDevolvé SOLO un JSON válido (sin texto adicional, sin backticks) con exactamente estos campos:\n{\n  \"respuesta\": \"\",\n  \"mailAsunto\": \"\",\n  \"mailCuerpo\": \"\",\n  \"estado\": \"\",\n  \"id_producto\":\"\",\n}\n\nMensaje: {{ $('Telegram Trigger').item.json.message.text }}\nContexto RAG: {{ $json.catalogoTexto }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -368,
+        -16
+      ],
+      "id": "39b28f4e-e66c-412d-b542-f62b656a1746",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -288,
+        224
+      ],
+      "id": "ffb22679-fcf1-4733-8b79-25c0384f975b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1314052965,
+          "mode": "list",
+          "cachedResultName": "RAG",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit#gid=1314052965"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Estado",
+              "lookupValue": "Publicado"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -704,
+        -16
+      ],
+      "id": "743c365a-1f1e-4838-9bf9-5d3686222162",
+      "name": "RAG",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IoXdsRZcLzrotUaE",
+          "name": "Base de Datos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $('RAG').all();\nconst catalogo = rows.map(r => \n  `${r.json.Producto}: $${r.json.Precio} - id_prpducto: ${r.json.ID_Producto} `\n).join('\\n');\n\nreturn [{ json: { catalogoTexto: catalogo } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -16
+      ],
+      "id": "5ba3e739-fc13-42e1-9c3b-38b83809e4e6",
+      "name": "TextoConcatenado"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "jomagnone@gmail.com",
+        "subject": "={{ $('Parser').item.json.mailAsunto }}",
+        "message": "={{ $('Parser').item.json.mailCuerpo }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        -16
+      ],
+      "id": "a7d32934-7b3e-4816-ba80-8628e2f125ae",
+      "name": "Send a message",
+      "webhookId": "aa6b0111-7700-4e8c-aeb1-25e456a006b7",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B1Ew2Idu34IT4weQ",
+          "name": "Cuenta Empresa"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output || $input.first().json.text || '';\nconst clean = raw.replace(/```json|```/g, '').trim();\nconst parsed = JSON.parse(clean);\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -16
+      ],
+      "id": "992b6e33-79f9-4cd0-a928-a04e5c94037c",
+      "name": "Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco",
+          "mode": "list",
+          "cachedResultName": "7ma Pre Entrega",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "LOG",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "respuesta": "={{ $json.respuesta }}",
+            "estado": "={{ $json.estado }}",
+            "pregunta": "={{ $('Telegram Trigger').item.json.message.text }}",
+            "id_chat": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+            "id_producto": "={{ $json.id_producto }}",
+            "id_consulta": "={{ $('Genero ID Consulta').item.json.id_consulta }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "id_producto",
+              "displayName": "id_producto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "id_chat",
+              "displayName": "id_chat",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pregunta",
+              "displayName": "pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        -16
+      ],
+      "id": "a4a4f979-5429-4f76-9ec1-5bc79d4e6a97",
+      "name": "LogEventos",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IoXdsRZcLzrotUaE",
+          "name": "Base de Datos"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.approved }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "c8719d45-d87c-4251-b312-53a6585f6cd3"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "true"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9adedc66-1de5-4efc-abee-9b51171d500f",
+                    "leftValue": "={{ $json.data.approved }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "false"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "201b7fff-d725-4a2b-a8d2-6b096f92d3fc",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco",
+          "mode": "list",
+          "cachedResultName": "7ma Pre Entrega",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "LOG",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pregunta": "={{ $('Telegram Trigger').item.json.message.text }}",
+            "estado": "Aprobado"
+          },
+          "matchingColumns": [
+            "pregunta"
+          ],
+          "schema": [
+            {
+              "id": "pregunta",
+              "displayName": "pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        -64
+      ],
+      "id": "7541e805-8305-4dda-a886-5f826ba4a24e",
+      "name": "Log Aprobado",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IoXdsRZcLzrotUaE",
+          "name": "Base de Datos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco",
+          "mode": "list",
+          "cachedResultName": "7ma Pre Entrega",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "LOG",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JluzG3jCkNrjriqxa_ftty657aJrscz5zjE4BiMWXco/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "pregunta": "={{ $('Telegram Trigger').item.json.message.text }}",
+            "estado": "Cancelado"
+          },
+          "matchingColumns": [
+            "pregunta"
+          ],
+          "schema": [
+            {
+              "id": "pregunta",
+              "displayName": "pregunta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "respuesta",
+              "displayName": "respuesta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        928,
+        112
+      ],
+      "id": "77a2482b-cb65-41dd-91a3-eb97d3258d34",
+      "name": "Log Cancelado",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IoXdsRZcLzrotUaE",
+          "name": "Base de Datos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const id_consulta = Date.now(); // ej: 1723999812345\nreturn [{ json: { ...($input.first().json), id_consulta } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        -16
+      ],
+      "id": "9d527fe2-ea0b-47d1-90e9-dd6ea6a43050",
+      "name": "Genero ID Consulta"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "1peCRiWaXwzSkGeM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/1peCRiWaXwzSkGeM",
+          "cachedResultName": "Gestion de Errores"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_consulta": "={{ $('Genero ID Consulta').item.json.id_consulta }}",
+            "nodo": "IA Agent"
+          },
+          "matchingColumns": [
+            "id_consulta"
+          ],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nodo",
+              "displayName": "nodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        144,
+        512
+      ],
+      "name": "Call Gestion de Errores",
+      "id": "ea501ec9-7f5b-45df-a699-7055f6f2df08"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "1peCRiWaXwzSkGeM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/1peCRiWaXwzSkGeM",
+          "cachedResultName": "Gestion de Errores"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_consulta": "={{ $('Genero ID Consulta').item.json.id_consulta }}",
+            "nodo": "Log Eventos"
+          },
+          "matchingColumns": [
+            "id_consulta"
+          ],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nodo",
+              "displayName": "nodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        512
+      ],
+      "name": "Call Gestion de Errores1",
+      "id": "686c61ac-fdd0-46e6-8760-d58d04365de7"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "1peCRiWaXwzSkGeM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/1peCRiWaXwzSkGeM",
+          "cachedResultName": "Gestion de Errores"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_consulta": "={{ $('Genero ID Consulta').item.json.id_consulta }}",
+            "nodo": "Mail al aprobador"
+          },
+          "matchingColumns": [
+            "id_consulta"
+          ],
+          "schema": [
+            {
+              "id": "id_consulta",
+              "displayName": "id_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nodo",
+              "displayName": "nodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        512
+      ],
+      "name": "Call Gestion de Errores2",
+      "id": "64346d7b-dc27-4d5f-865c-57b95d0fc324"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Genero ID Consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Parser",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Gestion de Errores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG": {
+      "main": [
+        [
+          {
+            "node": "TextoConcatenado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TextoConcatenado": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        []
+      ]
+    },
+    "Parser": {
+      "main": [
+        [
+          {
+            "node": "LogEventos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LogEventos": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Gestion de Errores1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Call Gestion de Errores2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Log Aprobado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Cancelado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Aprobado": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Genero ID Consulta": {
+      "main": [
+        [
+          {
+            "node": "RAG",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6e62d9a9-e292-4dc1-b130-7b089d701a1c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "20171f703fd16a690fa64930f505996473079639ec27570bd8942aa4597d8c09"
+  },
+  "nodeGroups": [],
+  "id": "rxwEBHbTCljXvNEI",
+  "tags": []
+}
